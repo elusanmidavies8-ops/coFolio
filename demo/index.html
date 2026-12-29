@@ -2,12 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>demo</title>
+    <title>Draftroom — Collaborative Writing</title>
   </head>
   <body>
-    <div id="app"></div>
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand">Draftroom</span>
+        <span id="doc-badge" class="doc-badge">general</span>
+      </div>
+      <div class="topbar-right">
+        <div id="users-list" class="users-list"></div>
+        <span id="status-badge" class="status-badge status-connecting">Connecting</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="paper-shell">
+        <div id="editor-container"></div>
+      </section>
+    </main>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
