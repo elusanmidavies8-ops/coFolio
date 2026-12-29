@@ -1,22 +1,48 @@
-import * as Y from 'yjs' // Load all of yjs under the name Y (so you can write Y.Doc)
-import { WebsocketProvider } from 'y-websocket' // Pull out the WebsocketProvider class by name
-import { EditorView, basicSetup } from 'codemirror' // EditorView = box, basicSetup = default editor features
-import { yCollab } from 'y-codemirror.next' // Glue that connects Y.Text to CodeMirror
+import * as Y from 'yjs';
+import { WebsocketProvider } from 'y-websocket';
+import { EditorView, basicSetup } from 'codemirror';
+import { yCollab } from 'y-codemirror.next';
 
-const ydoc = new Y.Doc() // Create a Yjs document
-const provider = new WebsocketProvider('ws://localhost:1234', 'my-roomname', ydoc) // Connect to the websocket server
+// 1. Create the shared Yjs document
+const ydoc = new Y.Doc();
 
-provider.on('status', e => console.log('status:', e.status))
-provider.on('sync', s => console.log('synced:', s))
-ydoc.on('update', (u, origin) => console.log('update, origin:', origin))
+// 2. Connect to your local WebSocket sync server
+const provider = new WebsocketProvider(
+  'ws://localhost:1234',
+  'my-roomname',
+  ydoc
+);
 
-const ytext = ydoc.getText('codemirror') // Create a shared Y.Text type that will hold the editor contents
-ydoc.on('update', () => console.log('ydoc text is now:', ytext.toString()))
+// 3. Set up a random name & color for this browser tab (for Awareness)
+const colors = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#7c3aed'];
+const userColor = colors[Math.floor(Math.random() * colors.length)];
+const userName = 'User-' + Math.floor(Math.random() * 100);
 
-new EditorView({
-  extensions: [
-    basicSetup,
-    yCollab(ytext, provider.awareness)
-  ],
-  parent: document.body
-})
+provider.awareness.setLocalStateField('user', {
+  name: userName,
+  color: userColor,
+});
+
+// 4. Grab the shared text channel inside ydoc
+const ytext = ydoc.getText('codemirror');
+
+// 5. Mount the editor ONLY after the initial sync finishes
+let editorCreated = false;
+
+function mountEditor() {
+  if (editorCreated) return;
+  editorCreated = true;
+
+  new EditorView({
+    extensions: [basicSetup, yCollab(ytext, provider.awareness)],
+    parent: document.body,
+  });
+}
+
+if (provider.synced) {
+  mountEditor();
+} else {
+  provider.on('sync', (isSynced) => {
+    if (isSynced) mountEditor();
+  });
+}
